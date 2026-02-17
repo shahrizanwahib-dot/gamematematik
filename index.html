@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Math Quest 2D: Cyber Mastery ✨ Smart AI Edition</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;500;700&display=swap');
+        
+        body { 
+            margin: 0; 
+            background: #020617; 
+            font-family: 'Space Grotesk', sans-serif; 
+            overflow: hidden; 
+            touch-action: none;
+            color: white;
+        }
+
+        #game-canvas {
+            display: block;
+            background: radial-gradient(circle at center, #0f172a 0%, #020617 100%);
+            transition: filter 0.2s;
+        }
+
+        .glitch-effect {
+            filter: invert(1) hue-rotate(90deg) contrast(200%);
+            animation: shake 0.2s infinite;
+        }
+
+        @keyframes shake {
+            0% { transform: translate(2px, 2px) rotate(0deg); }
+            25% { transform: translate(-2px, -2px) rotate(1deg); }
+            50% { transform: translate(2px, -2px) rotate(-1deg); }
+            75% { transform: translate(-2px, 2px) rotate(0deg); }
+            100% { transform: translate(2px, 2px) rotate(0deg); }
+        }
+
+        .ui-container {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 10;
+        }
+
+        .glass-panel {
+            background: rgba(15, 23, 42, 0.85);
+            backdrop-filter: blur(16px);
+            border: 1px solid rgba(34, 211, 238, 0.3);
+            border-radius: 24px;
+            pointer-events: auto;
+            box-shadow: 0 0 20px rgba(34, 211, 238, 0.1);
+        }
+
+        .math-card {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 90%;
+            max-width: 480px;
+            display: none;
+            flex-direction: column;
+            padding: 40px;
+            z-index: 50;
+        }
+
+        .btn-opt {
+            background: #1e293b;
+            color: white;
+            padding: 18px;
+            border-radius: 16px;
+            font-weight: 700;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            cursor: pointer;
+            width: 100%;
+            border: 1px solid rgba(34, 211, 238, 0.2);
+            font-size: 1.25rem;
+        }
+
+        .btn-opt:hover {
+            background: #0891b2;
+            transform: scale(1.05);
+            box-shadow: 0 0 25px rgba(34, 211, 238, 0.5);
+            border-color: #22d3ee;
+        }
+
+        .btn-ai {
+            background: linear-gradient(135deg, #a855f7 0%, #7c3aed 100%);
+            padding: 12px 24px;
+            border-radius: 14px;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            cursor: pointer;
+            transition: 0.3s;
+            box-shadow: 0 4px 15px rgba(124, 58, 237, 0.4);
+        }
+
+        .btn-ai:hover { transform: translateY(-2px); filter: brightness(1.2); }
+
+        .ai-box {
+            background: rgba(124, 58, 237, 0.1);
+            border-radius: 16px;
+            padding: 16px;
+            margin: 20px 0;
+            font-size: 0.9rem;
+            border-left: 5px solid #a855f7;
+            display: none;
+            max-height: 180px;
+            overflow-y: auto;
+            color: #e9d5ff;
+        }
+
+        .overlay {
+            position: absolute;
+            inset: 0;
+            background: rgba(2, 6, 23, 0.98);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+            pointer-events: auto;
+        }
+
+        #feedback {
+            position: absolute;
+            top: 25%;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 5rem;
+            font-weight: 900;
+            opacity: 0;
+            transition: 0.4s;
+            pointer-events: none;
+            z-index: 60;
+            text-transform: uppercase;
+            letter-spacing: -2px;
+        }
+
+        .badge {
+            font-size: 10px;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-weight: bold;
+            text-transform: uppercase;
+        }
+
+        .loading-spinner {
+            border: 2px solid rgba(255,255,255,0.2);
+            border-top: 2px solid #a855f7;
+            border-radius: 50%;
+            width: 14px;
+            height: 14px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+    </style>
+</head>
+<body>
+
+<canvas id="game-canvas"></canvas>
+<div id="feedback">SYNCED!</div>
+
+<div class="ui-container">
+    <div class="stats-box glass-panel absolute top-6 left-6 p-5 min-w-[240px]">
+        <div class="flex justify-between items-start mb-3">
+            <div>
+                <div class="text-cyan-400 font-bold text-[10px] tracking-widest uppercase mb-1">Status Sistem</div>
+                <div id="hud-level" class="text-2xl font-black">Level 1/50</div>
+            </div>
+            <div id="hud-combo" class="text-yellow-400 font-black text-xl italic">x1</div>
+        </div>
+        
+        <div class="flex flex-col gap-2">
+            <div class="text-[10px] text-slate-400 uppercase font-bold tracking-tighter">Sistem Pertahanan:</div>
+            <div id="active-powers" class="flex gap-2 min-h-[20px]">
+                <span id="shield-badge" class="badge bg-blue-600 hidden">Shield</span>
+                <span id="slow-badge" class="badge bg-purple-600 hidden">EMP Jammer</span>
+            </div>
+        </div>
+    </div>
+
+    <div id="math-card" class="math-card glass-panel pointer-events-auto">
+        <div class="text-center">
+            <div class="mb-4 inline-block px-3 py-1 bg-cyan-500/10 border border-cyan-500/30 rounded-full">
+                <p id="q-category" class="text-cyan-400 text-[10px] tracking-[3px] font-bold uppercase">Protokol Penyahkodan</p>
+            </div>
+            <h2 id="q-text" class="text-5xl font-black mb-8 text-white drop-shadow-[0_0_15px_rgba(255,255,255,0.3)]">Loading...</h2>
+            
+            <div class="flex justify-center mb-6">
+                <button id="ai-hint-btn" class="btn-ai" onclick="getAIHint()">
+                    <span>✨ Tip Strategi AI</span>
+                    <div id="ai-hint-loading" class="loading-spinner hidden"></div>
+                </button>
+            </div>
+            
+            <div id="ai-hint-content" class="ai-box"></div>
+            
+            <div id="q-options" class="grid grid-cols-2 gap-4 w-full"></div>
+        </div>
+    </div>
+
+    <div class="progress-container absolute bottom-12 left-1/2 -translate-x-1/2 w-[70%] h-3 bg-slate-900/50 rounded-full border border-white/5 overflow-hidden">
+        <div id="progress-bar" class="h-full bg-gradient-to-r from-cyan-500 to-blue-500 transition-all duration-700 shadow-[0_0_15px_rgba(6,182,212,0.5)]" style="width: 0%"></div>
+    </div>
+
+    <div id="overlay" class="overlay">
+        <div class="relative">
+            <h1 class="text-8xl font-black text-cyan-400 mb-2 italic tracking-tighter drop-shadow-[0_0_30px_rgba(34,211,238,0.4)]">MATH QUEST</h1>
+            <div class="absolute -top-6 -right-12 bg-rose-600 px-3 py-1 rounded-md rotate-12 font-bold text-sm">3.0 SMART AI</div>
+        </div>
+        <p class="text-slate-500 tracking-[0.5em] uppercase text-xs mb-8 font-medium">Advanced Interception Protocol</p>
+        <p class="text-[10px] text-cyan-500/60 uppercase tracking-widest mb-12 animate-pulse">Tekan [F] untuk Fullscreen Mode</p>
+        
+        <div id="menu-ops" class="grid grid-cols-2 gap-6 max-w-lg w-full px-8">
+            <button onclick="startGame('tambah')" class="btn-opt bg-emerald-600/20 border-emerald-500/50 hover:bg-emerald-600">TAMBAH</button>
+            <button onclick="startGame('tolak')" class="btn-opt bg-sky-600/20 border-sky-500/50 hover:bg-sky-600">TOLAK</button>
+            <button onclick="startGame('darab')" class="btn-opt bg-indigo-600/20 border-indigo-500/50 hover:bg-indigo-600">DARAB</button>
+            <button onclick="startGame('bahagi')" class="btn-opt bg-rose-600/20 border-rose-500/50 hover:bg-rose-600">BAHAGI</button>
+        </div>
+
+        <div id="ai-debrief" class="hidden mt-12 max-w-lg bg-slate-900 p-8 rounded-[32px] border border-indigo-500/30 shadow-2xl">
+            <div class="text-indigo-400 font-bold mb-4 flex items-center justify-center gap-3">
+                <span class="text-2xl">✨</span>
+                <span class="uppercase tracking-widest text-sm">Analisis Taktikal Gemini</span>
+            </div>
+            <p id="debrief-text" class="text-lg leading-relaxed text-slate-300 text-center"></p>
+        </div>
+
+        <button id="restart-btn" class="hidden mt-12 px-16 py-5 bg-white text-slate-900 font-black rounded-2xl uppercase tracking-[0.2em] hover:bg-cyan-400 transition-all transform hover:scale-110 shadow-2xl">Re-Init System</button>
+    </div>
+</div>
+
+<script>
+    const apiKey = ""; 
+    const model = "gemini-2.5-flash-preview-09-2025";
+
+    async function callGemini(prompt, systemInstruction = "") {
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
+        const payload = {
+            contents: [{ parts: [{ text: prompt }] }],
+            systemInstruction: { parts: [{ text: systemInstruction }] }
+        };
+        try {
+            const response = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+            if (response.ok) {
+                const data = await response.json();
+                return data.candidates?.[0]?.content?.parts?.[0]?.text;
+            }
+        } catch (e) {}
+        return "Ejen AI sedang menyahsulit data...";
+    }
+
+    const canvas = document.getElementById('game-canvas');
+    const ctx = canvas.getContext('2d');
+    
+    let width, height, player, goals = [], drones = [], particles = [];
+    let gameActive = false, isAnswering = false;
+    let currentOp = 'tambah', qIndex = 1, combo = 1;
+    let currentProblem = "";
+    
+    let hasShield = false;
+    let isSlowMo = false;
+    let slowMoTimer = 0;
+
+    function resize() {
+        width = canvas.width = window.innerWidth;
+        height = canvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    // --- FULLSCREEN TOGGLE ---
+    function toggleFullScreen() {
+        if (!document.fullscreenElement) {
+            document.documentElement.requestFullscreen().catch(err => {
+                console.error(`Error attempting to enable full-screen mode: ${err.message}`);
+            });
+        } else {
+            if (document.exitFullscreen) {
+                document.exitFullscreen();
+            }
+        }
+    }
+
+    window.addEventListener('keydown', e => { 
+        if (e.key.toLowerCase() === 'f') {
+            toggleFullScreen();
+        }
+    });
+
+    player = {
+        x: width/2, y: height/2, radius: 18,
+        targetX: width/2, targetY: height/2,
+        speed: 0.12, color: '#22d3ee',
+        tail: []
+    };
+
+    window.addEventListener('mousemove', e => { if (!isAnswering) { player.targetX = e.clientX; player.targetY = e.clientY; } });
+    window.addEventListener('touchstart', e => { if (!isAnswering) { player.targetX = e.touches[0].clientX; player.targetY = e.touches[0].clientY; } });
+
+    function createExplosion(x, y, color) {
+        for(let i=0; i<15; i++) {
+            particles.push({
+                x, y, 
+                vx: (Math.random()-0.5)*10, 
+                vy: (Math.random()-0.5)*10, 
+                life: 1.0, 
+                color
+            });
+        }
+    }
+
+    function spawnGoal() { 
+        goals = [{ 
+            x: Math.random() * (width - 150) + 75, 
+            y: Math.random() * (height - 150) + 75, 
+            radius: 30, glow: 0 
+        }]; 
+    }
+
+    function spawnDrone() { 
+        const maxDrones = Math.min(10, Math.floor(qIndex / 5) + 4);
+        if (drones.length >= maxDrones) return;
+
+        const side = Math.floor(Math.random()*4);
+        let x, y;
+        if(side===0) { x=Math.random()*width; y=-40; }
+        else if(side===1) { x=width+40; y=Math.random()*height; }
+        else if(side===2) { x=Math.random()*width; y=height+40; }
+        else { x=-40; y=Math.random()*height; }
+
+        drones.push({ 
+            x, y, 
+            vx: (Math.random() - 0.5) * 2, 
+            vy: (Math.random() - 0.5) * 2, 
+            radius: 14,
+            hue: 180, 
+            detectionRadius: 180 + (qIndex * 4),
+            trackingStrength: 0.06 + (qIndex * 0.003),
+            maxSpeed: 3.2 + (qIndex * 0.08)
+        }); 
+    }
+
+    function generateMath(op, idx) {
+        let a, b, ans;
+        const difficulty = Math.floor(idx / 5);
+        if(op === 'tambah') { a = rand(10 + difficulty*10, 50 + idx); b = rand(10 + difficulty*10, 50 + idx); ans = a + b; }
+        else if(op === 'tolak') { a = rand(50 + idx, 100 + idx*2); b = rand(10 + difficulty*5, a - 10); ans = a - b; }
+        else if(op === 'darab') { a = rand(3 + difficulty, 12 + difficulty); b = rand(3 + difficulty, 12 + difficulty); ans = a * b; }
+        else { b = rand(2 + difficulty, 12 + difficulty); ans = rand(2 + difficulty, 12 + difficulty); a = b * ans; }
+        
+        let opts = [ans];
+        while(opts.length < 4) {
+            let f = ans + rand(-15, 15);
+            if (f > 0 && !opts.includes(f)) opts.push(f);
+        }
+        currentProblem = `${a} ${op === 'tambah' ? '+' : op === 'tolak' ? '-' : op === 'darab' ? '×' : '÷'} ${b}`;
+        return { q: currentProblem, ans, options: opts.sort(() => Math.random() - 0.5) };
+    }
+
+    function rand(min, max) { return Math.floor(Math.random() * (max - min + 1)) + min; }
+
+    function startGame(op) {
+        currentOp = op; qIndex = 1; combo = 1; gameActive = true;
+        drones = [];
+        particles = [];
+        document.getElementById('overlay').style.display = 'none';
+        
+        for(let i=0; i<3; i++) spawnDrone();
+        
+        updateHUD(); spawnGoal(); animate();
+    }
+
+    function updateHUD() {
+        const hudLvl = document.getElementById('hud-level');
+        const hudCombo = document.getElementById('hud-combo');
+        const progBar = document.getElementById('progress-bar');
+        if(hudLvl) hudLvl.innerText = `Level ${qIndex}/50`;
+        if(hudCombo) hudCombo.innerText = `x${combo}`;
+        if(progBar) progBar.style.width = `${(qIndex/50)*100}%`;
+        
+        const shBadge = document.getElementById('shield-badge');
+        const slBadge = document.getElementById('slow-badge');
+        if(shBadge) shBadge.classList.toggle('hidden', !hasShield);
+        if(slBadge) slBadge.classList.toggle('hidden', !isSlowMo);
+
+        const qCat = document.getElementById('q-category');
+        if(qCat) {
+            if(qIndex % 10 === 0 && qIndex !== 0) {
+                qCat.innerText = "!!! AMARAN: SMART INTERCEPTION !!!";
+                qCat.classList.add('text-rose-500');
+            } else {
+                qCat.innerText = "Protokol Penyahkodan";
+                qCat.classList.remove('text-rose-500');
+            }
+        }
+    }
+
+    function triggerPunishment() {
+        if (hasShield) {
+            hasShield = false;
+            updateHUD();
+            showFeedback("SHIELD CRITICAL: DEPLETED!", "#3b82f6");
+            return;
+        }
+        canvas.classList.add('glitch-effect');
+        setTimeout(() => canvas.classList.remove('glitch-effect'), 400);
+        combo = 1;
+        qIndex = Math.max(1, qIndex - 1);
+        updateHUD();
+        showFeedback("AI BREACH: REGRESSION!", "#f43f5e");
+        isAnswering = false;
+        triggerQuestion();
+    }
+
+    function triggerQuestion() {
+        if (isAnswering && document.getElementById('math-card').style.display === 'flex') return;
+        isAnswering = true;
+        const data = generateMath(currentOp, qIndex);
+        document.getElementById('q-text').innerText = `${data.q} = ?`;
+        document.getElementById('ai-hint-content').style.display = 'none';
+        
+        const container = document.getElementById('q-options');
+        container.innerHTML = '';
+        data.options.forEach(opt => {
+            const btn = document.createElement('button');
+            btn.className = 'btn-opt';
+            btn.innerText = opt;
+            btn.onclick = () => {
+                if (opt === data.ans) {
+                    qIndex++; combo++;
+                    createExplosion(player.x, player.y, '#22d3ee');
+                    if(combo % 5 === 0) {
+                        const roll = Math.random();
+                        if(roll < 0.5) hasShield = true;
+                        else { isSlowMo = true; slowMoTimer = 600; }
+                    }
+                    if (qIndex > 50) return finishGame(true);
+                    isAnswering = false;
+                    document.getElementById('math-card').style.display = 'none';
+                    showFeedback("SYNCED!", "#4ade80");
+                    spawnGoal();
+                    updateHUD();
+                } else {
+                    triggerPunishment();
+                }
+            };
+            container.appendChild(btn);
+        });
+        document.getElementById('math-card').style.display = 'flex';
+    }
+
+    async function getAIHint() {
+        const btn = document.getElementById('ai-hint-btn');
+        const loader = document.getElementById('ai-hint-loading');
+        const content = document.getElementById('ai-hint-content');
+        btn.disabled = true; loader.classList.remove('hidden');
+        content.style.display = 'block'; content.innerText = "Ejen AI sedang menyahsulit data...";
+        const prompt = `Berikan tip ringkas (1-2 ayat) cara selesaikan ${currentProblem}. Fokus pada IGCSE mental math strategy. Bahasa Melayu Manglish style.`;
+        const hint = await callGemini(prompt, "Anda adalah AI Ejen Mentor Matematik.");
+        content.innerText = hint; loader.classList.add('hidden'); btn.disabled = false;
+    }
+
+    async function finishGame(win) {
+        gameActive = false;
+        document.getElementById('math-card').style.display = 'none';
+        document.getElementById('overlay').style.display = 'flex';
+        document.getElementById('restart-btn').classList.remove('hidden');
+        const debrief = document.getElementById('ai-debrief');
+        const dText = document.getElementById('debrief-text');
+        debrief.classList.remove('hidden'); dText.innerText = "Menjana analisis data prestasi...";
+        const prompt = `Ulas prestasi ejen: ${win ? 'Berhasil' : 'Kecundang'}. Selesai ${qIndex} misi. Mod Smart AI Homing Drones digunakan. Beri ulasan pedagogi yang memotivasikan pelajar Year 7-9 dalam Manglish.`;
+        const feedback = await callGemini(prompt, "Anda adalah Komander Misi AI.");
+        dText.innerText = feedback;
+    }
+
+    function showFeedback(text, color) {
+        const fb = document.getElementById('feedback');
+        fb.innerText = text; fb.style.color = color; fb.style.opacity = '1';
+        setTimeout(() => fb.style.opacity = '0', 1000);
+    }
+
+    function animate() {
+        if (!gameActive) return;
+        requestAnimationFrame(animate);
+
+        if(isSlowMo) {
+            slowMoTimer--;
+            if(slowMoTimer <= 0) isSlowMo = false;
+        }
+
+        ctx.fillStyle = 'rgba(2, 6, 23, 0.15)';
+        ctx.fillRect(0, 0, width, height);
+
+        ctx.strokeStyle = `rgba(34, 211, 238, 0.03)`;
+        ctx.lineWidth = 1;
+        for(let x=0; x<width; x+=50) { ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,height); ctx.stroke(); }
+
+        if (!isAnswering) {
+            player.x += (player.targetX - player.x) * player.speed;
+            player.y += (player.targetY - player.y) * player.speed;
+            player.tail.push({x: player.x, y: player.y});
+            if (player.tail.length > 15) player.tail.shift();
+        }
+
+        player.tail.forEach((t, i) => {
+            ctx.beginPath(); ctx.arc(t.x, t.y, player.radius * (i/15), 0, Math.PI*2);
+            ctx.fillStyle = `rgba(34, 211, 238, ${i/30})`; ctx.fill();
+        });
+
+        if(hasShield) {
+            ctx.beginPath(); ctx.arc(player.x, player.y, player.radius + 8, 0, Math.PI*2);
+            ctx.strokeStyle = '#3b82f6'; ctx.lineWidth = 2;
+            ctx.setLineDash([5, 5]); ctx.stroke(); ctx.setLineDash([]);
+        }
+
+        ctx.beginPath(); ctx.arc(player.x, player.y, player.radius, 0, Math.PI*2);
+        ctx.fillStyle = player.color; ctx.shadowBlur = 20; ctx.shadowColor = player.color;
+        ctx.fill(); ctx.shadowBlur = 0;
+
+        goals.forEach(g => {
+            ctx.beginPath(); ctx.arc(g.x, g.y, g.radius + Math.sin(Date.now()/100)*2, 0, Math.PI*2);
+            ctx.strokeStyle = '#fde047'; ctx.lineWidth = 3;
+            ctx.shadowBlur = 15; ctx.shadowColor = '#fde047';
+            ctx.stroke(); ctx.shadowBlur = 0;
+            if (!isAnswering && Math.hypot(player.x - g.x, player.y - g.y) < player.radius + g.radius) triggerQuestion();
+        });
+
+        if (!isAnswering && Math.random() < 0.035) spawnDrone(); 
+        
+        drones.forEach((dr, i) => {
+            const distToPlayer = Math.hypot(player.x - dr.x, player.y - dr.y);
+            const multi = isSlowMo ? 0.3 : 1;
+
+            if (!isAnswering) {
+                if (distToPlayer < dr.detectionRadius) {
+                    const angle = Math.atan2(player.y - dr.y, player.x - dr.x);
+                    dr.vx += Math.cos(angle) * dr.trackingStrength * multi;
+                    dr.vy += Math.sin(angle) * dr.trackingStrength * multi;
+                    const currentSpeed = Math.hypot(dr.vx, dr.vy);
+                    if (currentSpeed > dr.maxSpeed * multi) {
+                        dr.vx = (dr.vx / currentSpeed) * dr.maxSpeed * multi;
+                        dr.vy = (dr.vy / currentSpeed) * dr.maxSpeed * multi;
+                    }
+                    dr.hue = 0; 
+                } else {
+                    dr.hue = 180; 
+                }
+                dr.x += dr.vx;
+                dr.y += dr.vy;
+                if (dr.x < -60 || dr.x > width+60) dr.vx *= -1;
+                if (dr.y < -60 || dr.y > height+60) dr.vy *= -1;
+            }
+
+            ctx.beginPath();
+            ctx.arc(dr.x, dr.y, dr.radius, 0, Math.PI*2);
+            ctx.fillStyle = `hsl(${dr.hue}, 100%, 50%)`;
+            if(dr.hue === 0) { ctx.shadowBlur = 10; ctx.shadowColor = 'red'; }
+            ctx.fill();
+            ctx.shadowBlur = 0;
+            
+            if (!isAnswering && distToPlayer < player.radius + dr.radius) {
+                createExplosion(dr.x, dr.y, '#f43f5e');
+                triggerPunishment();
+                drones.splice(i, 1);
+            }
+        });
+
+        particles.forEach((p, i) => {
+            p.x += p.vx; p.y += p.vy; p.life -= 0.02;
+            if(p.life <= 0) particles.splice(i, 1);
+            ctx.fillStyle = p.color; ctx.globalAlpha = p.life;
+            ctx.fillRect(p.x, p.y, 3, 3); ctx.globalAlpha = 1.0;
+        });
+    }
+
+    window.addEventListener('resize', () => {
+        resize();
+        if(gameActive) { player.x = width/2; player.y = height/2; }
+    });
+</script>
+</body>
+</html>
